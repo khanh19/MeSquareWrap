@@ -178,6 +178,8 @@ def codebase():
 
 OLD_DL = "const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=D.repo+'-'+frame+'-wrapped.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)"
 NEW_DL = "const name=D.repo+'-'+frame+'-wrapped.png';const say=t=>{b.textContent=t;setTimeout(()=>b.textContent='Download PNG ↓',2500)};(window.claude?window.claude.use('downloads'):Promise.resolve(null)).then(dl=>{if(dl)return dl.save({filename:name,data:blob}).then(()=>say('Saved ✓'),e=>say(e&&e.code==='declined'?'Cancelled':'Download unavailable here'));const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)})"
+PRODUCT = 'https://me-square-fe.vercel.app/'
+TRY_CSS = '.try{flex:none;padding:8px 14px;border-radius:24px;background:var(--lime,#dbff62);color:#151515!important;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;border:0!important}.try:hover{filter:brightness(1.08)}'
 TAGS = tags()
 ALL = [c for repo in REPOS for c in commits(repo)]
 langs, exts, nsrc, picked, sample_lines, own = codebase()
@@ -203,7 +205,7 @@ logo = 'data:image/svg+xml;base64,' + base64.b64encode(svg.encode()).decode()
 html = re.sub(r'data:image/png;base64,[A-Za-z0-9+/=]+', logo, html)
 counts = collections.Counter(c['repo'] for c in ALL)
 remote = lambda r: re.sub(r'^git@github\.com:', 'https://github.com/', git(r, 'remote', 'get-url', 'origin').strip()).removesuffix('.git')
-footer = 'Repository reports ' + ''.join(f'<a href="{remote(r)}">{r} <small>{counts[r]} commits</small></a>' for r in REPOS) + '</footer>'
+footer = f'<a class="try" href="{PRODUCT}" target="_blank" rel="noopener">Try MeSquare ↗</a> Repository reports ' + ''.join(f'<a href="{remote(r)}">{r} <small>{counts[r]} commits</small></a>' for r in REPOS) + '</footer>'
 html = re.sub(r'Repository reports .*?</footer>', footer, html, count=1, flags=re.S)
 orbit = '   /   '.join(['MESQUAREFE', 'MESQUAREBE', 'MESQUAREMLENGINE', 'MESQUAREASSISTANTBOT', "'+w.total+' COMMITS"]) + '   /   '
 html = re.sub(r'LOAPP   /   .*?COMMITS   /   </textPath>', lambda m: orbit + '</textPath>', html, count=1, flags=re.S)
@@ -213,6 +215,9 @@ for old, new in [('across LoApp, LoAppBackend and LoScraper.', 'across MeSquareF
     html = html.replace(old, new)
 assert OLD_DL in html
 html = html.replace(OLD_DL, NEW_DL)
+assert html.count('</label></header>') == 1
+html = html.replace('</label></header>', f'</label><a class="try" href="{PRODUCT}" target="_blank" rel="noopener">Try MeSquare ↗</a></header>', 1)
+html = html.replace('</style>', TRY_CSS + '</style>', 1)
 assert 'LoApp' not in html and 'LoScraper' not in html
 open(os.path.join(HERE, 'index.html'), 'w', encoding='utf-8').write(html)
 print('commits', len(ALL), 'humans', payload['all']['humans'], 'makers', [(m['name'], m['n'], m['title']) for m in payload['all']['makers']])
